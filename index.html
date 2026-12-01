@@ -165,24 +165,6 @@
       margin-top: 14px;
       line-height: 1.4;
     }
-    .notif-bar {
-      display: flex;
-      gap: 8px;
-      margin-top: 12px;
-    }
-    .notif-btn {
-      flex: 1;
-      background: var(--btn-idle);
-      color: var(--cyan);
-      border: 1px solid #284266;
-      padding: 10px 6px;
-      font-family: inherit;
-      font-size: 10px;
-      font-weight: 700;
-      border-radius: 4px;
-      cursor: pointer;
-    }
-    /* Modal Calendar & Alerts */
     .modal-overlay {
       display: none;
       position: fixed;
@@ -270,11 +252,6 @@
     <div class="sets-grid" id="setsGrid"></div>
 
     <div class="status-msg" id="statusMsg"></div>
-
-    <div class="notif-bar">
-      <button class="notif-btn" onclick="enableWebNotifications()">🔔 ENABLE PUSH</button>
-      <button class="notif-btn" onclick="downloadIosReminder()">⏰ iOS 20:00 ALARM</button>
-    </div>
   </div>
 </div>
 
@@ -318,7 +295,6 @@
   let calMonth = parseInt(todayStr.split('-')[1]) - 1;
 
   let questData = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
-  // Filter out anything before START_DATE
   Object.keys(questData).forEach(k => { if (k < START_DATE) delete questData[k]; });
   if (!questData[todayStr]) {
     questData[todayStr] = Array(10).fill(false);
@@ -349,7 +325,6 @@
       xpNeeded += 50;
     }
 
-    // Streak
     let streak = 0;
     let d = new Date(todayStr + "T12:00:00");
     if ((questData[todayStr] || []).filter(Boolean).length < 10) {
@@ -471,7 +446,6 @@
     }
   }
 
-  // Calendar Logic
   function openCalendar() {
     calYear = parseInt(viewDate.split('-')[0]);
     calMonth = parseInt(viewDate.split('-')[1]) - 1;
@@ -486,7 +460,7 @@
     let ny = calYear;
     if (nm > 11) { nm = 0; ny++; }
     if (nm < 0) { nm = 11; ny--; }
-    if (ny < 2026 || (ny === 2026 && nm < 11)) return; // Hard lock Dec 2026
+    if (ny < 2026 || (ny === 2026 && nm < 11)) return;
     calYear = ny;
     calMonth = nm;
     renderCalendar();
@@ -500,7 +474,7 @@
     grid.innerHTML = "";
 
     const firstDay = new Date(calYear, calMonth, 1).getDay();
-    const offset = firstDay === 0 ? 6 : firstDay - 1; // Monday first
+    const offset = firstDay === 0 ? 6 : firstDay - 1;
     const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
 
     for (let e = 0; e < offset; e++) {
@@ -544,55 +518,6 @@
       }
       grid.appendChild(cell);
     }
-  }
-
-  // iOS Notifications & Daily Alarm
-  async function enableWebNotifications() {
-    if (!("Notification" in window)) {
-      alert("Add this app to your iPhone Home Screen first (Share -> Add to Home Screen) to enable iOS notifications.");
-      return;
-    }
-    const perm = await Notification.requestPermission();
-    if (perm === "granted") {
-      new Notification("SYSTEM // VEXAN", {
-        body: "System link established. Daily Quest reminder active.",
-        icon: "https://img.icons8.com/nolan/512/sword.png"
-      });
-    } else {
-      alert("Notification permission denied. Check iPhone Settings -> SYSTEM -> Notifications.");
-    }
-  }
-
-  // Creates a native iOS recurring daily calendar alert at 20:00
-  function downloadIosReminder() {
-    const icsContent = [
-      "BEGIN:VCALENDAR",
-      "VERSION:2.0",
-      "PRODID:-//SYSTEM VEXAN//DAILY QUEST//EN",
-      "BEGIN:VEVENT",
-      "SUMMARY:[SYSTEM] Daily Quest: 100 Push-Ups",
-      "DESCRIPTION:Complete your 10 sets of 10 push-ups before midnight to avoid the Penalty Zone.",
-      "DTSTART:20261201T200000",
-      "DURATION:PT15M",
-      "RRULE:FREQ=DAILY",
-      "BEGIN:VALARM",
-      "TRIGGER:-PT0M",
-      "ACTION:DISPLAY",
-      "DESCRIPTION:Daily Quest Reminder",
-      "END:VALARM",
-      "END:VEVENT",
-      "END:VCALENDAR"
-    ].join("\r\n");
-
-    const blob = new Blob([icsContent], { type: "text/calendar;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "SYSTEM_Daily_Quest_2000.ics";
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
   }
 
   if ('serviceWorker' in navigator) {
