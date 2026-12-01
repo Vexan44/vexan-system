@@ -1,7 +1,7 @@
 {
   "name": "SYSTEM // VEXAN",
   "short_name": "SYSTEM",
-  "start_url": "./index.html",
+  "start_url": "./v2.html",
   "display": "standalone",
   "background_color": "#06090f",
   "theme_color": "#06090f",
