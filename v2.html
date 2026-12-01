@@ -166,6 +166,26 @@
       margin-top: 14px;
       line-height: 1.4;
     }
+    .backup-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid #1e314d;
+    }
+    .backup-btn {
+      flex: 1;
+      background: var(--btn-idle);
+      color: var(--muted);
+      border: 1px solid #284266;
+      padding: 9px 6px;
+      font-family: inherit;
+      font-size: 10px;
+      font-weight: 700;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .backup-btn:active { color: var(--cyan); border-color: var(--cyan); }
     .modal-overlay {
       display: none;
       position: fixed;
@@ -215,7 +235,7 @@
 
 <div class="window">
   <div class="top-bar">
-    <div class="sys-title">◈ SYSTEM // V2.4</div>
+    <div class="sys-title">◈ SYSTEM // V2.5</div>
     <button class="cal-btn" onclick="openCalendar()">📅 CALENDAR</button>
   </div>
 
@@ -253,6 +273,11 @@
     <div class="sets-grid" id="setsGrid"></div>
 
     <div class="status-msg" id="statusMsg"></div>
+
+    <div class="backup-row">
+      <button class="backup-btn" onclick="exportBackup()">💾 COPY BACKUP</button>
+      <button class="backup-btn" onclick="importBackup()">📥 RESTORE</button>
+    </div>
   </div>
 </div>
 
@@ -538,6 +563,36 @@
         };
       }
       grid.appendChild(cell);
+    }
+  }
+
+  function exportBackup() {
+    const code = btoa(JSON.stringify(questData));
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(() => {
+        alert("BACKUP COPIED!\n\nSave code copied to clipboard. Paste it into Apple Notes for safekeeping.");
+      }).catch(() => {
+        prompt("Copy this backup code manually:", code);
+      });
+    } else {
+      prompt("Copy this backup code manually:", code);
+    }
+  }
+
+  function importBackup() {
+    const code = prompt("Paste your backup code here:");
+    if (!code) return;
+    try {
+      const parsed = JSON.parse(atob(code.trim()));
+      if (typeof parsed === "object" && parsed !== null) {
+        Object.keys(parsed).forEach(k => { if (k < START_DATE) delete parsed[k]; });
+        questData = parsed;
+        saveData();
+        renderUI();
+        alert("SYSTEM RESTORED!\n\nYour progress and XP have been loaded.");
+      }
+    } catch (e) {
+      alert("Invalid backup code.");
     }
   }
 
