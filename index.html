@@ -352,14 +352,12 @@
   }
 
   function toggleSet(idx) {
-    // Aktualizacja daty na wypadek przekroczenia północy podczas otwartej aplikacji
     const currentRealToday = getLocalToday();
     if (currentRealToday !== todayStr) {
       todayStr = currentRealToday;
       if (!questData[todayStr]) questData[todayStr] = Array(10).fill(false);
     }
 
-    // Twarda blokada edycji dni wcześniejszych niż dzisiejszy
     if (viewDate !== todayStr || viewDate < START_DATE) return;
 
     const oldLvl = calcStats().level;
