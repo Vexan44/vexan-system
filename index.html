@@ -156,8 +156,9 @@
       cursor: pointer;
       transition: transform 0.08s;
     }
-    .set-btn:active { transform: scale(0.97); }
+    .set-btn:active:not(:disabled) { transform: scale(0.97); }
     .set-btn.done { background: var(--green-dark); color: var(--green); border: 1px solid rgba(0, 255, 136, 0.3); }
+    .set-btn:disabled { opacity: 0.55; cursor: not-allowed; }
     .status-msg {
       text-align: center;
       font-size: 11px;
@@ -351,7 +352,16 @@
   }
 
   function toggleSet(idx) {
-    if (viewDate < START_DATE) return;
+    // Aktualizacja daty na wypadek przekroczenia północy podczas otwartej aplikacji
+    const currentRealToday = getLocalToday();
+    if (currentRealToday !== todayStr) {
+      todayStr = currentRealToday;
+      if (!questData[todayStr]) questData[todayStr] = Array(10).fill(false);
+    }
+
+    // Twarda blokada edycji dni wcześniejszych niż dzisiejszy
+    if (viewDate !== todayStr || viewDate < START_DATE) return;
+
     const oldLvl = calcStats().level;
     if (!questData[viewDate]) questData[viewDate] = Array(10).fill(false);
 
@@ -371,6 +381,7 @@
   }
 
   function changeDay(delta) {
+    todayStr = getLocalToday();
     const d = new Date(viewDate + "T12:00:00");
     d.setDate(d.getDate() + delta);
     const nextStr = d.toISOString().split('T')[0];
@@ -386,6 +397,12 @@
   }
 
   function renderUI() {
+    todayStr = getLocalToday();
+    if (!questData[todayStr]) {
+      questData[todayStr] = Array(10).fill(false);
+      saveData();
+    }
+
     const s = calcStats();
     document.getElementById('lvlText').textContent = `LVL. ${s.level}`;
     document.getElementById('rankText').textContent = s.rank;
@@ -401,12 +418,13 @@
     document.getElementById('nextBtn').disabled = (viewDate >= todayStr);
     document.getElementById('todayBtn').disabled = (viewDate === todayStr);
 
+    const isLocked = (viewDate !== todayStr);
     const dateTitle = document.getElementById('dateTitle');
-    if (viewDate === todayStr) {
+    if (!isLocked) {
       dateTitle.textContent = `TODAY // ${viewDate}`;
       dateTitle.style.color = "var(--cyan)";
     } else {
-      dateTitle.textContent = `ARCHIVE // ${viewDate}`;
+      dateTitle.textContent = `🔒 LOCKED // ${viewDate}`;
       dateTitle.style.color = "var(--yellow)";
     }
 
@@ -429,20 +447,25 @@
       btn.className = 'set-btn' + (sets[i] ? ' done' : '');
       const num = String(i + 1).padStart(2, '0');
       btn.textContent = sets[i] ? `✔ SET ${num} [DONE]` : `SET ${num} [10 PUSH-UPS]`;
-      btn.onclick = () => toggleSet(i);
+      btn.disabled = isLocked;
+      if (!isLocked) {
+        btn.onclick = () => toggleSet(i);
+      }
       grid.appendChild(btn);
     }
 
     const msg = document.getElementById('statusMsg');
-    if (done === 10) {
-      msg.textContent = "[ STATUS: DAILY QUEST CLEARED — +150 XP ]";
-      msg.style.color = "var(--green)";
-    } else if (viewDate === todayStr) {
-      msg.textContent = `WARNING: ${100 - pushups} push-ups remaining before midnight!`;
-      msg.style.color = "var(--red)";
+    if (!isLocked) {
+      if (done === 10) {
+        msg.textContent = "[ STATUS: DAILY QUEST CLEARED — +150 XP ]";
+        msg.style.color = "var(--green)";
+      } else {
+        msg.textContent = `WARNING: ${100 - pushups} push-ups remaining before midnight!`;
+        msg.style.color = "var(--red)";
+      }
     } else {
-      msg.textContent = `[ ARCHIVE ] Completed ${pushups}/100 push-ups.`;
-      msg.style.color = "var(--muted)";
+      msg.textContent = `[ ARCHIVE LOCKED ] Final score: ${pushups}/100 push-ups.`;
+      msg.style.color = done === 10 ? "var(--green)" : "var(--muted)";
     }
   }
 
