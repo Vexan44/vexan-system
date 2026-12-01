@@ -1,0 +1,16 @@
+{
+  "name": "SYSTEM // VEXAN",
+  "short_name": "SYSTEM",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#06090f",
+  "theme_color": "#06090f",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "https://img.icons8.com/nolan/512/sword.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
